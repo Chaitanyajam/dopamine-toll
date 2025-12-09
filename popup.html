@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { width: 320px; font-family: 'Segoe UI', sans-serif; background: #111; color: #eee; padding: 15px; }
+    
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+    h2 { margin: 0; font-size: 16px; color: #ff4444; text-transform: uppercase; letter-spacing: 1px; }
+    
+    /* Toggle */
+    .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 20px; }
+    .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+    input:checked + .slider { background-color: #ff4444; }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .section { background: #1e1e1e; padding: 12px; border-radius: 6px; margin-bottom: 12px; border: 1px solid #333; }
+    label { display: block; font-size: 12px; font-weight: bold; color: #888; margin-bottom: 5px; text-transform: uppercase; }
+
+    /* Inputs */
+    textarea { width: 100%; height: 70px; box-sizing: border-box; background: #000; color: #ff4444; border: 1px solid #333; padding: 5px; font-family: monospace; resize: none; }
+    textarea:focus { outline: none; border-color: #ff4444; }
+    textarea::placeholder { color: #444; font-style: italic; }
+
+    input[type="text"] { width: 70%; padding: 8px; background: #000; border: 1px solid #333; color: white; border-radius: 4px; }
+    
+    /* Number Input for Timer */
+    input[type="number"] { width: 60px; padding: 5px; background: #000; border: 1px solid #333; color: white; border-radius: 4px; text-align: center; }
+
+    /* Buttons */
+    button { cursor: pointer; border: none; font-weight: bold; padding: 8px 12px; border-radius: 4px; transition: 0.2s; }
+    
+    .btn-add { background: #ff4444; color: black; width: 25%; }
+    .btn-add:hover { background: #ff6666; }
+
+    .btn-block-current { width: 100%; background: #333; color: #fff; margin-bottom: 5px; font-size: 11px; }
+    .btn-block-current:hover { background: #444; }
+
+    /* List */
+    ul { list-style: none; padding: 0; margin: 10px 0 0 0; }
+    li { background: #2a2a2a; border-left: 3px solid #ff4444; padding: 8px; margin-bottom: 5px; display: flex; justify-content: space-between; font-size: 13px; }
+    .delete-btn { color: #666; cursor: pointer; font-weight: bold; }
+    .delete-btn:hover { color: #ff4444; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2>Toll Booth</h2>
+    <label class="switch">
+      <input type="checkbox" id="masterSwitch">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="section" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <label style="margin-bottom:0">Wait Time (Sec)</label>
+      <div style="font-size:10px; color:#666;">Time to unlock site</div>
+    </div>
+    <input type="number" id="timerValue" min="5" value="60">
+  </div>
+
+  <div class="section">
+    <label>Blocked Sites</label>
+    <button id="blockCurrent" class="btn-block-current">+ Block Current Website</button>
+    <textarea id="siteList" placeholder="Enter domains here...&#10;e.g. youtube.com"></textarea>
+  </div>
+
+  <div class="section">
+    <label>Required Tasks</label>
+    <div style="display:flex; justify-content:space-between;">
+      <input type="text" id="newTask" placeholder="Add a task...">
+      <button id="addTask" class="btn-add">Add</button>
+    </div>
+    <ul id="taskList"></ul>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
