@@ -12,7 +12,6 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
 
 function checkAndBlock() {
     chrome.storage.local.get(['enabled', 'sites', 'tasks', 'timerDuration'], (data) => {
-        // If disabled or empty list, ensure overlay is gone
         if (data.enabled === false || !data.sites) {
             removeTollBooth();
             return;
@@ -20,7 +19,6 @@ function checkAndBlock() {
 
         const currentHost = window.location.hostname.toLowerCase();
         
-        // Clean and parse blocked list
         const blockedSites = data.sites.split('\n')
             .map(s => s.trim().toLowerCase()
                 .replace(/^https?:\/\//, '') 
@@ -45,163 +43,116 @@ function checkAndBlock() {
 }
 
 function removeTollBooth() {
-    // We look for the Shadow Host now, not the inner overlay
     const host = document.getElementById("dopamine-toll-booth-host");
     if (host) host.remove();
 }
 
 function createTollBooth(tasks, duration) {
     const HOST_ID = "dopamine-toll-booth-host";
-    
-    // Prevent duplicate creation
     if (document.getElementById(HOST_ID)) return;
 
     // --- 1. Create Shadow Host ---
-    // This acts as the container that isolates our styles
     const host = document.createElement('div');
     host.id = HOST_ID;
-    
-    // Attach Shadow DOM (closed mode keeps it safer)
     const shadow = host.attachShadow({ mode: 'closed' });
 
-    // --- 2. Inject CSS into Shadow Root ---
+    // --- 2. Inject CSS ---
     const style = document.createElement('style');
     style.textContent = `
-        /* Reset Host */
         :host {
-            all: initial; /* Wipe all inherited styles */
+            all: initial;
             display: block;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 2147483647; /* Max 32-bit Integer */
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 2147483647;
             font-family: 'Courier New', Courier, monospace;
         }
 
-        /* Container */
         #dtb-overlay {
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
-            color: #e0e0e0;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
+            width: 100%; height: 100%;
+            background-color: #000000; color: #e0e0e0;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
             box-sizing: border-box;
         }
 
-        /* Card */
         #dtb-card {
             background: #0a0a0a;
             border: 2px solid #ff0000;
-            padding: 40px;
-            width: 500px;
-            max-width: 90%;
-            text-align: center;
+            width: 500px; max-width: 90%;
+            
+            /* Responsive Fixes */
+            max-height: 85vh; /* Never taller than 85% of screen */
+            display: flex;
+            flex-direction: column;
+            
             box-shadow: 0 0 50px rgba(255, 0, 0, 0.2);
             position: relative;
             box-sizing: border-box;
+            padding: 30px; /* Reduced padding slightly */
         }
 
-        /* Typography & Elements */
         h1 {
-            color: #ff0000;
-            font-size: 28px;
-            margin: 0 0 25px 0;
-            text-transform: uppercase;
-            letter-spacing: 4px;
-            font-weight: bold;
-            border-bottom: 1px solid #333;
-            padding-bottom: 15px;
-            line-height: 1.2;
+            color: #ff0000; font-size: 24px; margin: 0 0 20px 0;
+            text-transform: uppercase; letter-spacing: 3px; font-weight: bold;
+            border-bottom: 1px solid #333; padding-bottom: 15px;
+            text-align: center;
+            flex-shrink: 0; /* Title never shrinks */
         }
 
         ul {
-            text-align: left;
-            background: #111;
-            padding: 20px;
-            border: 1px solid #333;
-            margin: 0 0 25px 0;
-            color: #ccc;
-            list-style: none;
+            text-align: left; background: #111;
+            padding: 15px; border: 1px solid #333;
+            color: #ccc; list-style: none;
+            margin: 0 0 20px 0;
+            
+            /* Scroll Logic */
+            overflow-y: auto;
+            flex-grow: 1; /* Takes up available space */
+            min-height: 100px; /* Ensure at least some list is visible */
         }
 
+        /* Custom Red/Black Scrollbar */
+        ul::-webkit-scrollbar { width: 8px; }
+        ul::-webkit-scrollbar-track { background: #0a0a0a; }
+        ul::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ul::-webkit-scrollbar-thumb:hover { background: #ff0000; }
+
         li {
-            margin-bottom: 10px;
-            border-bottom: 1px dashed #333;
-            padding-bottom: 5px;
-            font-size: 14px;
-            line-height: 1.4;
+            margin-bottom: 8px; border-bottom: 1px dashed #333;
+            padding-bottom: 5px; font-size: 14px; line-height: 1.4;
         }
-        
-        li::before {
-            content: ">> ";
-            color: #ff0000;
-            margin-right: 5px;
+        li:last-child { border-bottom: none; margin-bottom: 0; }
+        li::before { content: ">> "; color: #ff0000; margin-right: 5px; }
+
+        /* Footer Section (Timer + Buttons) */
+        .dtb-footer {
+            flex-shrink: 0; /* Footer never shrinks */
+            text-align: center;
         }
 
         .timer-display {
-            font-size: 80px;
-            font-weight: bold;
-            color: #fff;
-            line-height: 1;
-            margin-top: 20px;
-            text-shadow: 0 0 10px #ff0000;
-            font-family: 'Courier New', Courier, monospace;
+            font-size: 60px; font-weight: bold; color: #fff; line-height: 1;
+            text-shadow: 0 0 10px #ff0000; margin-bottom: 5px;
         }
-
         .timer-label {
-            font-size: 12px;
-            color: #666;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 20px;
-            margin-top: 5px;
+            font-size: 11px; color: #666; text-transform: uppercase;
+            letter-spacing: 2px; margin-bottom: 15px;
         }
 
         button {
-            padding: 15px 40px;
-            font-size: 16px;
-            border: none;
-            cursor: pointer;
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin: 5px 0;
-            transition: 0.2s;
-            width: 100%;
-            box-sizing: border-box;
+            padding: 12px 20px; font-size: 15px; border: none; cursor: pointer;
+            font-family: 'Courier New', Courier, monospace; font-weight: bold;
+            text-transform: uppercase; letter-spacing: 1px;
+            margin-top: 5px; transition: 0.2s; width: 100%; box-sizing: border-box;
         }
 
-        .btn-start {
-            background-color: #ff0000;
-            color: #000;
-        }
-        .btn-start:hover {
-            background-color: #fff;
-            box-shadow: 0 0 15px #ff0000;
-        }
+        .btn-start { background-color: #ff0000; color: #000; }
+        .btn-start:hover { background-color: #fff; box-shadow: 0 0 15px #ff0000; }
 
-        .btn-unlock {
-            background-color: #222;
-            color: #555;
-            cursor: not-allowed;
-            display: none;
-        }
-        .btn-unlock.active {
-            background-color: #00ff00;
-            color: #000;
-            cursor: pointer;
-            display: block;
-            box-shadow: 0 0 20px #00ff00;
-        }
+        .btn-unlock { background-color: #222; color: #555; cursor: not-allowed; display: none; }
+        .btn-unlock.active { background-color: #00ff00; color: #000; cursor: pointer; display: block; box-shadow: 0 0 20px #00ff00; }
     `;
 
-    // --- 3. Build UI Structure ---
+    // --- 3. Build UI ---
     const overlay = document.createElement("div");
     overlay.id = "dtb-overlay";
 
@@ -212,7 +163,7 @@ function createTollBooth(tasks, duration) {
     const title = document.createElement("h1");
     title.innerText = "ACCESS DENIED";
 
-    // Task List
+    // List
     const list = document.createElement("ul");
     if (tasks.length === 0) {
         list.innerHTML = "<li>No pending tasks.</li><li>Wait required.</li>";
@@ -224,7 +175,10 @@ function createTollBooth(tasks, duration) {
         });
     }
 
-    // Timer Elements
+    // Footer Container
+    const footer = document.createElement("div");
+    footer.className = "dtb-footer";
+
     const timerDisplay = document.createElement("div");
     timerDisplay.className = "timer-display";
     timerDisplay.innerText = duration;
@@ -233,7 +187,6 @@ function createTollBooth(tasks, duration) {
     timerLabel.className = "timer-label";
     timerLabel.innerText = "Seconds Remaining";
 
-    // Buttons
     const startBtn = document.createElement("button");
     startBtn.className = "btn-start";
     startBtn.innerText = "[ INITIATE WAIT SEQUENCE ]";
@@ -243,22 +196,19 @@ function createTollBooth(tasks, duration) {
     unlockBtn.innerText = "UNLOCK SYSTEM";
     unlockBtn.disabled = true;
 
-    // Assemble Card
+    // Assemble
+    footer.appendChild(timerDisplay);
+    footer.appendChild(timerLabel);
+    footer.appendChild(startBtn);
+    footer.appendChild(unlockBtn);
+
     card.appendChild(title);
     card.appendChild(list);
-    card.appendChild(timerDisplay);
-    card.appendChild(timerLabel);
-    card.appendChild(startBtn);
-    card.appendChild(unlockBtn);
-
-    // Assemble Overlay
+    card.appendChild(footer); // All bottom elements in one container
     overlay.appendChild(card);
 
-    // Attach everything to Shadow DOM
     shadow.appendChild(style);
     shadow.appendChild(overlay);
-
-    // Attach Host to Page Body
     document.body.appendChild(host);
 
     // --- 4. Logic ---
@@ -271,8 +221,6 @@ function createTollBooth(tasks, duration) {
         const interval = setInterval(() => {
             timeLeft--;
             timerDisplay.innerText = timeLeft;
-
-            // Pause Media (Note: this searches the Light DOM, which is what we want)
             document.querySelectorAll('video, audio').forEach(v => v.pause());
 
             if (timeLeft <= 0) {
@@ -290,8 +238,6 @@ function createTollBooth(tasks, duration) {
     };
 
     unlockBtn.onclick = () => {
-        if (!unlockBtn.disabled) {
-            host.remove();
-        }
+        if (!unlockBtn.disabled) host.remove();
     };
 }
